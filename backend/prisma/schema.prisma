@@ -1,0 +1,83 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  phone          String?
+  city           String?
+  gender         String?
+  totalSpend     Float           @default(0)
+  lastOrderDate  DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  orders         Order[]
+  communications Communication[]
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  customerId  String
+  amount      Float
+  category    String
+  orderDate   DateTime
+  createdAt   DateTime @default(now())
+
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
+
+model Segment {
+  id            String     @id @default(cuid())
+  name          String
+  description   String?
+  rules         Json       // { field, operator, value }[]
+  audienceCount Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  campaigns     Campaign[]
+}
+
+model Campaign {
+  id          String      @id @default(cuid())
+  name        String
+  segmentId   String
+  channel     String      // whatsapp | sms | email | rcs
+  message     String      @db.Text
+  aiPrompt    String?     @db.Text
+  status      String      @default("draft") // draft | sending | sent | completed
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  segment        Segment         @relation(fields: [segmentId], references: [id])
+  communications Communication[]
+}
+
+model Communication {
+  id          String    @id @default(cuid())
+  campaignId  String
+  customerId  String
+  channel     String
+  message     String    @db.Text
+  status      String    @default("queued") // queued | sent | delivered | failed | opened | read | clicked
+  sentAt      DateTime?
+  deliveredAt DateTime?
+  openedAt    DateTime?
+  readAt      DateTime?
+  clickedAt   DateTime?
+  failedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+}
